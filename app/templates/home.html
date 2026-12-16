@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Очередь — Цех{% endblock %}
+{% block body %}
+<section class="hero">
+  <p class="kicker">Контент-завод</p>
+  <h1>Сначала черновик, потом человек, и только потом выгрузка.</h1>
+  <p class="lead">Цех собирает посты и вертикальные ролики из базы знаний, стиля и календаря. Сам он ничего не публикует.</p>
+</section>
+
+<section class="panel">
+  <h2>Ждут сотрудника</h2>
+  {% if drafts %}
+  <table>
+    <thead><tr><th>Бренд</th><th>Тема</th><th>Тип</th><th></th></tr></thead>
+    <tbody>
+      {% for piece in drafts %}
+      <tr>
+        <td>{{ names.get(piece.brand_id, "—") }}</td>
+        <td>{{ piece.topic }}</td>
+        <td>{% if piece.kind == "video" %}ролик 9:16{% else %}пост{% endif %}</td>
+        <td><a href="/pieces/{{ piece.id }}">Открыть черновик</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Черновиков нет. Откройте бренд и соберите материал из календаря.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Утверждено</h2>
+  {% if approved %}
+  <ul class="plain">
+    {% for piece in approved %}
+    <li><a href="/pieces/{{ piece.id }}">{{ piece.title or piece.topic }}</a> <span class="muted">{{ names.get(piece.brand_id, "") }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Утверждённых версий пока нет.</p>
+  {% endif %}
+</section>
+
+<section class="split">
+  <div class="panel">
+    <h2>Бренды</h2>
+    {% if brands %}
+    <ul class="plain">
+      {% for brand in brands %}
+      <li><a href="/brands/{{ brand.id }}">{{ brand.name }}</a> <span class="muted">{{ brand.niche }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Пока пусто.</p>
+    {% endif %}
+  </div>
+  <form class="panel" method="post" action="/brands">
+    <h2>Новый бренд</h2>
+    <label>Название<input name="name" required placeholder="Студия, эксперт, магазин"></label>
+    <label>Ниша<input name="niche" placeholder="что продаёте или о чём говорите"></label>
+    <label>Кому пишете<textarea name="audience" rows="3" placeholder="кто читает и чего хочет"></textarea></label>
+    <button type="submit">Создать бренд</button>
+  </form>
+</section>
+{% endblock %}

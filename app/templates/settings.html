@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Подключения — Цех{% endblock %}
+{% block body %}
+<p class="kicker"><a href="/">Очередь</a> / подключения</p>
+<h1>Подключения</h1>
+<p class="lead">Ключи лежат в локальной базе на этом компьютере. Пока провайдер «локальный шаблон», цех работает без внешних нейросетей и показывает процесс, а не продакшен-текст.</p>
+<form method="post" action="/settings">
+  <section class="panel">
+    <h2>Текст</h2>
+    <label>Провайдер
+      <select name="llm_provider">
+        {% for value, label in [("local", "Локальный шаблон, без сети"), ("gigachat", "GigaChat"), ("yandex", "YandexGPT"), ("openai", "OpenAI-совместимый, в том числе Ollama")] %}
+        <option value="{{ value }}" {% if s.get("llm_provider", "local") == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <h3>GigaChat</h3>
+    <label>Ключ авторизации (Authorization key)<input name="gigachat_auth_key" value="{{ s.get('gigachat_auth_key', '') }}" autocomplete="off"></label>
+    <div class="grid2">
+      <label>Scope<input name="gigachat_scope" value="{{ s.get('gigachat_scope', 'GIGACHAT_API_PERS') }}"></label>
+      <label>Модель<input name="gigachat_model" value="{{ s.get('gigachat_model', 'GigaChat') }}"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="gigachat_verify_ssl" value="1" {% if s.get('gigachat_verify_ssl') %}checked{% endif %}> Проверять сертификат GigaChat. Если запрос падает на SSL, снимите галку: у шлюза Сбера свой корневой сертификат.</label>
+    <h3>YandexGPT</h3>
+    <label>API-ключ<input name="yandex_api_key" value="{{ s.get('yandex_api_key', '') }}" autocomplete="off"></label>
+    <div class="grid2">
+      <label>Идентификатор каталога<input name="yandex_folder_id" value="{{ s.get('yandex_folder_id', '') }}"></label>
+      <label>Модель<input name="yandex_model" value="{{ s.get('yandex_model', 'yandexgpt-5-lite') }}"></label>
+    </div>
+    <h3>Свой сервер или Ollama</h3>
+    <label>Базовый URL<input name="openai_base_url" value="{{ s.get('openai_base_url', 'http://127.0.0.1:11434/v1') }}"></label>
+    <div class="grid2">
+      <label>Ключ, если нужен<input name="openai_api_key" value="{{ s.get('openai_api_key', '') }}" autocomplete="off"></label>
+      <label>Модель<input name="openai_model" value="{{ s.get('openai_model', 'qwen2.5:7b') }}"></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Голос ролика</h2>
+    <label>Движок
+      <select name="voice_engine">
+        <option value="auto" {% if s.get('voice_engine', 'auto') == 'auto' %}selected{% endif %}>Авто: русский голос Windows, иначе титры без звука</option>
+        <option value="sapi" {% if s.get('voice_engine') == 'sapi' %}selected{% endif %}>Только Windows Speech</option>
+        <option value="silence" {% if s.get('voice_engine') == 'silence' %}selected{% endif %}>Без озвучки</option>
+      </select>
+    </label>
+    <p class="muted">Голос не уходит наружу. Если русского голоса нет, поставьте языковой пакет в Windows или оставьте титры.</p>
+  </section>
+  <section class="panel">
+    <h2>Yonote</h2>
+    <label>Адрес<input name="yonote_base" value="{{ s.get('yonote_base', 'https://app.yonote.ru') }}"></label>
+    <label>API-ключ<input name="yonote_token" value="{{ s.get('yonote_token', '') }}" autocomplete="off"></label>
+    <div class="grid2">
+      <label>ID коллекции<input name="yonote_collection_id" value="{{ s.get('yonote_collection_id', '') }}"></label>
+      <label>ID родительского документа, если нужен<input name="yonote_parent_id" value="{{ s.get('yonote_parent_id', '') }}"></label>
+    </div>
+    <p class="muted">Ключ создаётся в настройках Yonote. Для своего сервера укажите его адрес вместо app.yonote.ru.</p>
+  </section>
+  <section class="panel">
+    <h2>Соцсети</h2>
+    <label>Токен Telegram-бота<input name="telegram_bot_token" value="{{ s.get('telegram_bot_token', '') }}" autocomplete="off"></label>
+    <label>chat_id канала<input name="telegram_chat_id" value="{{ s.get('telegram_chat_id', '') }}" placeholder="@kanal или число"></label>
+    <label>Ключ ВКонтакте с правом wall<input name="vk_token" value="{{ s.get('vk_token', '') }}" autocomplete="off"></label>
+    <label>owner_id<input name="vk_owner_id" value="{{ s.get('vk_owner_id', '') }}" placeholder="-123 для сообщества"></label>
+    <p class="muted">Бот должен быть администратором канала. Для сообщества ВКонтакте идентификатор начинается с минуса. Публикация всё равно только по кнопке после утверждения.</p>
+  </section>
+  <button type="submit">Сохранить подключения</button>
+</form>
+{% endblock %}

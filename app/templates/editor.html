@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ piece.title or piece.topic }} — Цех{% endblock %}
+{% block body %}
+<p class="kicker"><a href="/brands/{{ brand.id }}">{{ brand.name }}</a> / черновик</p>
+<div class="titleline">
+  <h1>{% if piece.kind == "video" %}Ролик{% else %}Пост{% endif %}</h1>
+  <span class="badge {{ piece.status }}">{% if piece.status == "approved" %}утверждён{% else %}черновик{% endif %}</span>
+</div>
+<p class="lead">{{ piece.topic }}</p>
+
+{% if script.sources %}
+<section class="panel">
+  <h2>Опора черновика</h2>
+  <ul class="plain">
+    {% for source in script.sources %}
+    <li><strong>{{ source.title }}</strong><div class="muted">{{ source.excerpt }}</div></li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Модель: {{ script.provider or "local" }}. Факты вне этого списка в текст попадать не должны — вычеркните их, если видите.</p>
+</section>
+{% endif %}
+
+<form id="editor" method="post" action="/pieces/{{ piece.id }}/save">
+  <section class="panel">
+    <label>Заголовок для сотрудника и для Yonote<input name="title" value="{{ piece.title }}"></label>
+    <div class="tabs" data-tabs>
+      <div class="tabbar">
+        <button type="button" class="ghost on" data-tab="telegram">Telegram</button>
+        <button type="button" class="ghost" data-tab="vk">ВКонтакте</button>
+        <button type="button" class="ghost" data-tab="reels">Reels</button>
+        <button type="button" class="ghost" data-tab="shorts">Shorts</button>
+        <button type="button" class="ghost" data-tab="tiktok">TikTok</button>
+      </div>
+      {% for key in ["telegram", "vk", "reels", "shorts", "tiktok"] %}
+      <label class="tabpane" data-pane="{{ key }}" {% if key != "telegram" %}hidden{% endif %}>
+        Текст
+        <textarea name="{{ key }}" rows="10">{{ script.variants.get(key, "") }}</textarea>
+      </label>
+      {% endfor %}
+    </div>
+    <p class="muted" id="counter"></p>
+  </section>
+
+  {% if piece.kind == "video" %}
+  <section class="panel">
+    <h2>Кадры 9:16</h2>
+    <p class="muted">Короткий текст на экране и фраза для озвучки. Ролик собирается слайдами и голосом, без чужого генеративного видео.</p>
+    {% for scene in script.scenes %}
+    <div class="grid2 scene">
+      <label>На экране<input name="scene_screen" value="{{ scene.on_screen }}"></label>
+      <label>Голос<input name="scene_voice" value="{{ scene.voice }}"></label>
+    </div>
+    {% endfor %}
+    <div class="grid2 scene">
+      <label>На экране<input name="scene_screen" placeholder="ещё кадр"></label>
+      <label>Голос<input name="scene_voice" placeholder="фраза озвучки"></label>
+    </div>
+    <label>Хештеги<input name="hashtags" value="{{ script.hashtags|join(' ') }}"></label>
+    {% if piece.video_path %}
+    <video class="player" controls src="/pieces/{{ piece.id }}/video"></video>
+    <p class="muted">После новой сборки ролик снова станет черновиком.</p>
+    {% else %}
+    <p class="muted">Файла ещё нет. Соберите ролик, посмотрите его и только потом утверждайте.</p>
+    {% endif %}
+    <button type="submit" class="ghost" formaction="/pieces/{{ piece.id }}/render">Собрать ролик</button>
+  </section>
+  {% else %}
+  <input type="hidden" name="hashtags" value="{{ script.hashtags|join(' ') }}">
+  {% endif %}
+
+  <section class="panel">
+    <label>Заметка сотрудника, в публикацию не входит<textarea name="internal_note" rows="3">{{ piece.internal_note }}</textarea></label>
+    {% if warnings %}
+    <div class="warn">
+      <strong>Замечания перед утверждением</strong>
+      <ul>
+        {% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}
+      </ul>
+      <label class="check"><input type="checkbox" name="ack" value="1"> Я посмотрел замечания и беру эту версию осознанно</label>
+    </div>
+    {% endif %}
+    <div class="actions">
+      <button type="submit" class="ghost" name="action" value="save">Сохранить черновик</button>
+      <button type="submit" name="action" value="approve">Утвердить эту версию</button>
+    </div>
+  </section>
+</form>
+
+<section class="panel">
+  <h2>Выгрузка</h2>
+  {% if piece.status != "approved" %}
+  <p>Кнопки выгрузки закрыты. Цех не отправляет неутверждённый текст ни в Yonote, ни в соцсети.</p>
+  {% else %}
+  <p>Утверждённая версия уйдёт только туда, куда вы нажмёте сейчас.</p>
+  <div class="actions">
+    <a class="button" href="/pieces/{{ piece.id }}/package">Скачать пакет</a>
+    <form method="post" action="/pieces/{{ piece.id }}/export"><input type="hidden" name="target" value="yonote"><button type="submit">В Yonote</button></form>
+    <form method="post" action="/pieces/{{ piece.id }}/export"><input type="hidden" name="target" value="telegram"><button type="submit">В Telegram</button></form>
+    <form method="post" action="/pieces/{{ piece.id }}/export"><input type="hidden" name="target" value="vk"><button type="submit">Во ВКонтакте</button></form>
+  </div>
+  <p class="muted">Reels, Shorts и TikTok из РФ надёжно забирают готовый mp4 и подпись из пакета. Прямая кнопка есть у Telegram и ВКонтакте: их API доступны отсюда. Чужие кабинеты Meta, YouTube и TikTok цех сам не открывает.</p>
+  {% endif %}
+  {% if piece.status == "approved" %}
+  <form method="post" action="/pieces/{{ piece.id }}/reopen"><button class="ghost" type="submit">Вернуть в черновик</button></form>
+  {% endif %}
+  <form method="post" action="/pieces/{{ piece.id }}/regenerate">
+    <button class="ghost" type="submit">Собрать новый черновик по текущему стилю</button>
+  </form>
+  {% if history %}
+  <h3>Журнал выгрузок</h3>
+  <ul class="plain">
+    {% for row in history %}
+    <li>{% if row.ok %}ушло{% else %}не ушло{% endif %} · {{ row.target }} · {{ row.detail }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

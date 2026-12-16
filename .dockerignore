@@ -1,0 +1,12 @@
+.venv
+.git
+.pytest_cache
+.idea
+.vscode
+data
+**/__pycache__
+**/*.pyc
+**/*.mp4
+.env
+tests
+agent-tools

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Цех{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body{% if demo %} class="demo"{% endif %}>
+  <header class="top">
+    <a class="brandmark" href="/">Цех</a>
+    <nav>
+      <a href="/">Очередь</a>
+      <a href="/settings">Подключения</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    {% if demo %}<p class="demo-banner">Демоверсия: смотрите учебный бренд и черновики. Создание, правки, ключи и выгрузка недоступны.</p>{% endif %}
+    {% if error %}<p class="flash err">{{ error }}</p>{% endif %}
+    {% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+    {% block body %}{% endblock %}
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

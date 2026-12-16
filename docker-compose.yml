@@ -1,0 +1,19 @@
+services:
+  ceh:
+    build: .
+    image: ceh:local
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      CEH_DATA: /app/data
+      CEH_HOST: 0.0.0.0
+      CEH_PORT: "8000"
+    ports:
+      - "${CEH_PUBLISH:-8000}:8000"
+    volumes:
+      - ceh-data:/app/data
+
+volumes:
+  ceh-data:

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} — Цех{% endblock %}
+{% block body %}
+<p class="kicker"><a href="/">Очередь</a> / {{ brand.name }}</p>
+<h1>{{ brand.name }}</h1>
+<p class="lead">{{ brand.niche }} {% if brand.audience %}· {{ brand.audience }}{% endif %}</p>
+<nav class="anchors">
+  <a href="#style">Стиль</a>
+  <a href="#knowledge">Базы</a>
+  <a href="#references">Референсы</a>
+  <a href="#plan">Календарь</a>
+  <a href="#queue">Черновики</a>
+</nav>
+
+<section class="panel" id="style">
+  <h2>Стиль</h2>
+  <form method="post" action="/brands/{{ brand.id }}/style" enctype="multipart/form-data">
+    <div class="grid2">
+      <label>Ниша<input name="niche" value="{{ brand.niche }}"></label>
+      <label>Обращение
+        <select name="formality">
+          <option value="на ты" {% if brand.formality == "на ты" %}selected{% endif %}>на ты</option>
+          <option value="на вы" {% if brand.formality == "на вы" %}selected{% endif %}>на вы</option>
+        </select>
+      </label>
+    </div>
+    <label>Аудитория<textarea name="audience" rows="2">{{ brand.audience }}</textarea></label>
+    <label>Тон<textarea name="tone" rows="2">{{ brand.tone }}</textarea></label>
+    <div class="grid2">
+      <label>Эмодзи<input name="emoji_policy" value="{{ brand.emoji_policy }}"></label>
+      <label>Как звать к действию<input name="cta_style" value="{{ brand.cta_style }}"></label>
+    </div>
+    <label>Запрещённые формулировки, каждая с новой строки<textarea name="banned_phrases" rows="4">{{ brand.banned_phrases }}</textarea></label>
+    <label>Дополнительные правила<textarea name="extra_rules" rows="3">{{ brand.extra_rules }}</textarea></label>
+    <div class="grid2">
+      <label>Цвет фона ролика<input name="primary_color" value="{{ brand.primary_color }}"></label>
+      <label>Цвет акцента<input name="accent_color" value="{{ brand.accent_color }}"></label>
+    </div>
+    <label>Логотип для ролика, png или jpg<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+    <button type="submit">Сохранить стиль</button>
+  </form>
+</section>
+
+<section class="panel" id="knowledge">
+  <h2>Базы знаний</h2>
+  <p class="muted">В черновик попадают фрагменты только из включённых баз. Модель не должна дописывать факты, которых здесь нет.</p>
+  {% for base in bases %}
+  <div class="basehead">
+    <strong>{{ base.name }}</strong>
+    <span class="badge">{% if base.enabled %}в генерации{% else %}выключена{% endif %}</span>
+    <form method="post" action="/brands/{{ brand.id }}/bases/{{ base.id }}/toggle">
+      <button class="ghost" type="submit">{% if base.enabled %}Выключить{% else %}Включить{% endif %}</button>
+    </form>
+  </div>
+  <ul class="plain">
+    {% for doc in docs if doc.base_id == base.id %}
+    <li>
+      <strong>{{ doc.title }}</strong>
+      <span class="muted">{{ doc.source }} · {{ doc.body|length }} знаков</span>
+      <form method="post" action="/knowledge/{{ doc.id }}/delete"><button class="ghost" type="submit">Убрать</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+  <form class="stack" method="post" action="/brands/{{ brand.id }}/bases">
+    <label>Новая база<input name="name" placeholder="Продукт, FAQ, регламент" required></label>
+    <button class="ghost" type="submit">Подключить базу</button>
+  </form>
+  {% if bases %}
+  <form method="post" action="/brands/{{ brand.id }}/knowledge" enctype="multipart/form-data">
+    <h3>Документ в базу</h3>
+    <label>Куда
+      <select name="base_id">
+        {% for base in bases %}<option value="{{ base.id }}">{{ base.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Название<input name="title" placeholder="если пусто, возьмём имя файла"></label>
+    <label>Текст<textarea name="text" rows="4" placeholder="можно вставить абзац вместо файла"></textarea></label>
+    <label>Или файл txt, md, pdf, docx, xlsx<input type="file" name="file"></label>
+    <button type="submit">Положить в базу</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="panel" id="references">
+  <h2>Референсы</h2>
+  <p class="muted">Ссылка, файл или короткая заметка, как должно звучать. Это образец, не источник фактов о ценах.</p>
+  <ul class="plain">
+    {% for ref in refs %}
+    <li>
+      <strong>{{ ref.title }}</strong>
+      <span class="badge">{{ ref.kind }}</span>
+      {% if ref.locator %}<span class="muted">{{ ref.locator }}</span>{% endif %}
+      <form method="post" action="/references/{{ ref.id }}/delete"><button class="ghost" type="submit">Убрать</button></form>
+    </li>
+    {% else %}
+    <li class="muted">Референсов нет.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="/brands/{{ brand.id }}/references" enctype="multipart/form-data">
+    <label>Название<input name="title"></label>
+    <label>Ссылка<input name="url" placeholder="https://"></label>
+    <label>Файл<input type="file" name="file"></label>
+    <label>Что в нём важно<textarea name="note" rows="3" placeholder="ритм, длина, слова, которых лучше избегать"></textarea></label>
+    <button type="submit">Добавить референс</button>
+  </form>
+</section>
+
+<section class="panel" id="plan">
+  <h2>Календарь</h2>
+  <p class="muted">Таблица с колонками: дата, тема, формат (post, video или both), площадка, рубрика, заметки. Подойдёт csv из Excel, Р7 или Яндекс Документов и xlsx.</p>
+  <form method="post" action="/brands/{{ brand.id }}/plans/import" enctype="multipart/form-data">
+    <div class="grid2">
+      <label>Имя календаря<input name="name" placeholder="Декабрь"></label>
+      <label>Файл csv или xlsx<input type="file" name="file" accept=".csv,.xlsx,.tsv,text/csv" required></label>
+    </div>
+    <button type="submit">Загрузить таблицу</button>
+  </form>
+  {% for plan in plans %}
+  <h3>{{ plan.name }}</h3>
+  <table>
+    <thead><tr><th>Дата</th><th>Тема</th><th>Формат</th><th>Площадка</th><th></th></tr></thead>
+    <tbody>
+      {% for item in items if item.plan_id == plan.id %}
+      <tr>
+        <td>{{ item.planned_on or "—" }}</td>
+        <td>{{ item.topic }}{% if item.notes %}<div class="muted">{{ item.notes }}</div>{% endif %}</td>
+        <td>{{ item.format }}</td>
+        <td>{{ item.platform or "—" }}</td>
+        <td>
+          <form method="post" action="/brands/{{ brand.id }}/generate">
+            <input type="hidden" name="plan_item_id" value="{{ item.id }}">
+            <button type="submit">Собрать черновик</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endfor %}
+  <h3>Строка вручную</h3>
+  <form method="post" action="/brands/{{ brand.id }}/plans/items">
+    <input type="hidden" name="plan_id" value="{{ plans[0].id if plans else 0 }}">
+    <div class="grid2">
+      <label>Дата<input name="planned_on" type="date"></label>
+      <label>Тема<input name="topic" required></label>
+      <label>Формат
+        <select name="format">
+          <option value="post">пост</option>
+          <option value="video">ролик</option>
+          <option value="both">пост и ролик</option>
+        </select>
+      </label>
+      <label>Площадка
+        <select name="platform">
+          <option value="">несколько</option>
+          <option value="telegram">Telegram</option>
+          <option value="vk">ВКонтакте</option>
+          <option value="reels">Reels</option>
+          <option value="shorts">Shorts</option>
+          <option value="tiktok">TikTok</option>
+        </select>
+      </label>
+    </div>
+    <label>Заметка<input name="notes"></label>
+    <button class="ghost" type="submit">Добавить в календарь</button>
+  </form>
+</section>
+
+<section class="panel" id="queue">
+  <h2>Собрать вне календаря</h2>
+  <form method="post" action="/brands/{{ brand.id }}/generate">
+    <label>Тема<input name="topic" required></label>
+    <div class="grid2">
+      <label>Что собрать
+        <select name="kind">
+          <option value="post">текстовый пост</option>
+          <option value="video">вертикальный ролик</option>
+          <option value="both">пост и ролик</option>
+        </select>
+      </label>
+      <label>Площадка-ориентир
+        <select name="platform">
+          <option value="telegram">Telegram</option>
+          <option value="vk">ВКонтакте</option>
+          <option value="reels">Reels</option>
+          <option value="shorts">Shorts</option>
+          <option value="tiktok">TikTok</option>
+        </select>
+      </label>
+    </div>
+    <label>Заметка для редактора<textarea name="notes" rows="2"></textarea></label>
+    <button type="submit">Собрать черновик</button>
+  </form>
+  <h3>Уже собрано</h3>
+  {% if pieces %}
+  <table>
+    <thead><tr><th>Тема</th><th>Тип</th><th>Статус</th><th></th></tr></thead>
+    <tbody>
+      {% for piece in pieces %}
+      <tr>
+        <td>{{ piece.title or piece.topic }}</td>
+        <td>{% if piece.kind == "video" %}ролик{% else %}пост{% endif %}</td>
+        <td><span class="badge {{ piece.status }}">{% if piece.status == "approved" %}утверждён{% else %}черновик{% endif %}</span></td>
+        <td><a href="/pieces/{{ piece.id }}">Редактор</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Черновиков этого бренда ещё нет.</p>
+  {% endif %}
+</section>
+{% endblock %}
